@@ -130,7 +130,12 @@ function BookingDetails({ id }: { id: string }) {
             <p className="capitalize">{booking.status} · {formatPrice(booking.total_amount, booking.currency)}</p>
             {booking.airline_reference && <p>Airline reference {booking.airline_reference}</p>}
             {booking.status === "unknown" && <p>The provider result is awaiting verification.</p>}
-            {booking.status === "failed" && <p>The reservation could not be completed.</p>}
+            {booking.status === "failed" && (
+              <p>
+                The reservation could not be completed. Please try another flight.{" "}
+                <Link href="/flights">Search flights</Link>
+              </p>
+            )}
             <ul aria-label="Travellers">
               {booking.passenger_details.map((person, index) => (
                 <li key={person.id ?? index}>{person.given_name} {person.family_name}</li>
