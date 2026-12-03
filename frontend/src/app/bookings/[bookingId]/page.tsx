@@ -26,17 +26,17 @@ function BookingItinerary({ slices }: { slices: FlightSlice[] }) {
             )}
             <dl className="grid gap-3 sm:grid-cols-2">
               <div>
-                <dt className="font-semibold">Departure �� {segment.origin.iata_code}</dt>
-                <dd>{formatFlightDate(segment.departing_at)} �� {formatFlightTime(segment.departing_at)}</dd>
+                <dt className="font-semibold">Departure · {segment.origin.iata_code}</dt>
+                <dd>{formatFlightDate(segment.departing_at)} · {formatFlightTime(segment.departing_at)}</dd>
                 <dd className="text-slate-600">
-                  Local time{segment.origin.time_zone && ` �� ${segment.origin.time_zone.replaceAll("_", " ")}`}
+                  Local time{segment.origin.time_zone && ` · ${segment.origin.time_zone.replaceAll("_", " ")}`}
                 </dd>
               </div>
               <div>
-                <dt className="font-semibold">Arrival �� {segment.destination.iata_code}</dt>
-                <dd>{formatFlightDate(segment.arriving_at)} �� {formatFlightTime(segment.arriving_at)}</dd>
+                <dt className="font-semibold">Arrival · {segment.destination.iata_code}</dt>
+                <dd>{formatFlightDate(segment.arriving_at)} · {formatFlightTime(segment.arriving_at)}</dd>
                 <dd className="text-slate-600">
-                  Local time{segment.destination.time_zone && ` �� ${segment.destination.time_zone.replaceAll("_", " ")}`}
+                  Local time{segment.destination.time_zone && ` · ${segment.destination.time_zone.replaceAll("_", " ")}`}
                 </dd>
               </div>
             </dl>
@@ -122,12 +122,12 @@ function BookingDetails({ id }: { id: string }) {
       <Link href="/bookings">Back to My Bookings</Link>
       <h1 className="text-3xl font-bold">Booking details</h1>
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      {!booking && !error && <p role="status">Loading booking��</p>}
+      {!booking && !error && <p role="status">Loading booking…</p>}
       {booking && (
         <>
           <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="text-xl font-semibold">{booking.booking_reference}</h2>
-            <p className="capitalize">{booking.status} �� {formatPrice(booking.total_amount, booking.currency)}</p>
+            <p className="capitalize">{booking.status} · {formatPrice(booking.total_amount, booking.currency)}</p>
             {booking.airline_reference && <p>Airline reference {booking.airline_reference}</p>}
             {booking.status === "unknown" && <p>The provider result is awaiting verification.</p>}
             {booking.status === "failed" && <p>The reservation could not be completed.</p>}
@@ -148,13 +148,13 @@ function BookingDetails({ id }: { id: string }) {
             <p>Demo payments do not charge a card.</p>
             {booking.status === "held" && payments && !paid && (
               <button className="btn-primary" type="button" disabled={busy !== null} onClick={() => void pay()}>
-                {busy === "payment" ? "Processing��" : "Pay in demo"}
+                {busy === "payment" ? "Processing…" : "Pay in demo"}
               </button>
             )}
             {payments?.map((payment) => (
               <p key={payment.id} role="status">
-                {payment.payment_reference} �� {payment.status} �� {formatPrice(payment.amount, payment.currency)}
-                {payment.failure_reason && ` �� ${payment.failure_reason}`}
+                {payment.payment_reference} · {payment.status} · {formatPrice(payment.amount, payment.currency)}
+                {payment.failure_reason && ` · ${payment.failure_reason}`}
               </p>
             ))}
           </section>
@@ -202,7 +202,7 @@ function BookingDetails({ id }: { id: string }) {
                 </ul>
               ) : booking.status === "held" && (
                 <button className="btn-primary" type="button" disabled={busy !== null} onClick={() => void issueTickets()}>
-                  {busy === "tickets" ? "Issuing��" : "Issue demo tickets"}
+                  {busy === "tickets" ? "Issuing…" : "Issue demo tickets"}
                 </button>
               )}
             </section>
@@ -219,5 +219,5 @@ function BookingRoute() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<p role="status">Loading booking��</p>}><BookingRoute /></Suspense>;
+  return <Suspense fallback={<p role="status">Loading booking…</p>}><BookingRoute /></Suspense>;
 }

@@ -1,6 +1,6 @@
 
 // ==========================================
-// SkyBook �� Global TypeScript Types
+// SkyBook — Global TypeScript Types
 // ==========================================
 
 

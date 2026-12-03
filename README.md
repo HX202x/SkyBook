@@ -2,7 +2,7 @@
 
 [![CI/CD](https://github.com/HX202x/SkyBook/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/HX202x/SkyBook/actions/workflows/ci-cd.yml)
 
-**[Open the live SkyBook sandbox](https://skybook-sandbox-hx202x.onrender.com/)** �� Use fictional passenger details. The first visit may take about a minute while the free instance wakes up.
+**[Open the live SkyBook sandbox](https://skybook-sandbox-hx202x.onrender.com/)** · Use fictional passenger details. The first visit may take about a minute while the free instance wakes up.
 
 SkyBook is a full-stack flight booking demo. It uses Duffel test offers to demonstrate search, passenger profiles, flight holds, simulated payments and demo e-ticket issuance. Demo tickets are generated locally and cannot be used for travel.
 
@@ -55,8 +55,8 @@ The API rechecks price, expiry and passenger ownership before creating a hold. I
 
 ## Checks
 
-- Backend directory with the virtual environment active �� `python -m pytest -q`
-- Frontend directory �� `npm run lint` and `npm run build`
+- Backend directory with the virtual environment active — `python -m pytest -q`
+- Frontend directory — `npm run lint` and `npm run build`
 
 ## CI/CD
 

@@ -112,14 +112,14 @@ function PassengerProfiles() {
     <section className="container-custom max-w-4xl space-y-5 py-8">
       <h1 className="text-3xl font-bold">Passengers</h1>
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      {!profiles && !error && <p role="status">Loading passengers��</p>}
+      {!profiles && !error && <p role="status">Loading passengers…</p>}
       {profiles?.length === 0 && <p>No saved passengers yet.</p>}
       <ul className="space-y-2">
         {profiles?.map((profile) => (
           <li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
             <div>
               <p className="font-semibold">{profile.given_name} {profile.family_name}</p>
-              <p className="text-sm text-slate-600">{profile.email ?? "Email missing"} �� {profile.phone_number ?? "Phone missing"}</p>
+              <p className="text-sm text-slate-600">{profile.email ?? "Email missing"} · {profile.phone_number ?? "Phone missing"}</p>
             </div>
             <div className="flex gap-4">
               <button type="button" disabled={busy} onClick={() => edit(profile)}>Edit</button>
@@ -158,7 +158,7 @@ function PassengerProfiles() {
           </fieldset>
           <p className="text-sm text-slate-600">Email and international phone number are required to reserve a flight.</p>
           <div className="flex gap-4">
-            <button className="btn-primary" disabled={busy}>{busy ? "Working��" : "Save passenger"}</button>
+            <button className="btn-primary" disabled={busy}>{busy ? "Working…" : "Save passenger"}</button>
             {editing && <button type="button" disabled={busy} onClick={() => edit()}>Cancel</button>}
           </div>
         </form>

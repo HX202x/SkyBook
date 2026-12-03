@@ -32,14 +32,14 @@ function BookingList() {
     <section className="container-custom max-w-4xl space-y-5 py-8">
       <h1 className="text-3xl font-bold">My Bookings</h1>
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      {!result && !error && <p role="status">Loading bookings��</p>}
+      {!result && !error && <p role="status">Loading bookings…</p>}
       {result?.total === 0 && <p>No bookings yet. <Link href="/flights">Search flights</Link></p>}
       <ul className="space-y-3">
         {result?.items.map((booking) => (
           <li key={booking.id} className="rounded-xl border border-slate-200 bg-white p-4">
             <Link href={`/bookings/${booking.id}`} className="font-semibold">{booking.booking_reference}</Link>
             <p className="mt-1 text-slate-600">
-              <span className="capitalize">{booking.status}</span> �� {formatPrice(booking.total_amount, booking.currency)}
+              <span className="capitalize">{booking.status}</span> · {formatPrice(booking.total_amount, booking.currency)}
             </p>
           </li>
         ))}
