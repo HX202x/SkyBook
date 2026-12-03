@@ -12,6 +12,7 @@ from app.schemas import PaymentCreate
 from app.services.duffel import (
     DuffelAPIError,
     get_order,
+    read_total_price,
 )
 
 
@@ -169,12 +170,15 @@ async def validate_hold_order(
                 "Payment deadline has no timezone."
             )
 
+        amount, currency = read_total_price(order)
+
     except (
         DuffelAPIError,
         KeyError,
         TypeError,
         ValueError,
         AttributeError,
+        ArithmeticError,
     ):
         raise HTTPException(
             status_code=502,
@@ -187,7 +191,7 @@ async def validate_hold_order(
             detail="The booking payment deadline has expired.",
         )
 
-    return deadline
+    return deadline, amount, currency
 
 
 # ==========================================
@@ -213,7 +217,7 @@ async def create_mock_payment(
         booking_id=booking.id,
     )
 
-    deadline = await validate_hold_order(
+    deadline, amount, currency = await validate_hold_order(
         booking
     )
 
@@ -254,10 +258,25 @@ async def create_mock_payment(
             detail="The booking payment deadline has expired.",
         )
 
-    if booking.total_amount <= 0:
+    stored_price_changed = (booking.total_amount, booking.currency) != (amount, currency)
+    if stored_price_changed:
+        booking.total_amount = amount
+        booking.currency = currency
+        db.commit()
+
+    if (
+        stored_price_changed
+        or (request.expected_amount is not None and request.expected_amount != amount)
+        or (request.expected_currency is not None and request.expected_currency != currency)
+    ):
         raise HTTPException(
             status_code=409,
-            detail="Invalid booking amount.",
+            detail={
+                "code": "duffel_price_changed",
+                "message": "Duffel updated the order total. Review the new price before paying.",
+                "total_amount": str(amount),
+                "currency": currency,
+            },
         )
 
     payment = Payment(

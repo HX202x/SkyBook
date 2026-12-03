@@ -54,7 +54,7 @@ def create_passenger(
     current_user: User = Depends(get_current_user),
 ):
     passenger = Passenger(
-        **request.model_dump(),
+        **request.model_dump(exclude_none=True),
         user_id=current_user.id,
     )
 

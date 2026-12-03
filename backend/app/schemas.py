@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 from decimal import Decimal
+import re
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -40,6 +41,30 @@ class TokenResponse(BaseModel):
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1)
 
+PassengerTitle = Literal["mr", "mrs", "ms", "miss", "dr"]
+PassengerGender = Literal["m", "f"]
+
+
+def parse_passenger_birth_date(value: object) -> date:
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return value
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError("Birth date must use YYYY-MM-DD format.")
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise ValueError("Birth date must be a valid calendar date.") from None
+
+
+def validate_passenger_birth_date(value: date) -> date:
+    today = date.today()
+    if value > today:
+        raise ValueError("Birth date cannot be in the future.")
+    if value.year < today.year - 120:
+        raise ValueError(f"Birth date must be in {today.year - 120} or later.")
+    return value
+
+
 class PassengerBase(BaseModel):
     model_config = ConfigDict(
         str_strip_whitespace=True,
@@ -58,11 +83,9 @@ class PassengerBase(BaseModel):
 
     born_on: date
 
-    title: Literal[
-        "mr", "mrs", "ms", "miss", "dr"
-    ]
+    title: PassengerTitle | None = None
 
-    gender: Literal["m", "f"]
+    gender: PassengerGender | None = None
 
     email: EmailStr | None = None
 
@@ -71,18 +94,11 @@ class PassengerBase(BaseModel):
         pattern=r"^\+[1-9][0-9]{6,14}$",
     )
 
-    @field_validator("born_on")
-    @classmethod
-    def validate_birth_date(cls, value: date):
-        if value > date.today():
-            raise ValueError(
-                "Birth date cannot be in the future."
-            )
-        return value
-
-
 class PassengerCreate(PassengerBase):
-    pass
+    @field_validator("born_on", mode="before")
+    @classmethod
+    def validate_birth_date(cls, value):
+        return validate_passenger_birth_date(parse_passenger_birth_date(value))
 
 
 class PassengerUpdate(BaseModel):
@@ -133,14 +149,10 @@ class PassengerUpdate(BaseModel):
             )
         return value
 
-    @field_validator("born_on")
+    @field_validator("born_on", mode="before")
     @classmethod
     def validate_birth_date(cls, value):
-        if value is not None and value > date.today():
-            raise ValueError(
-                "Birth date cannot be in the future."
-            )
-        return value
+        return validate_passenger_birth_date(parse_passenger_birth_date(value))
 
 
 class PassengerRead(PassengerBase):
@@ -153,6 +165,11 @@ class PassengerRead(PassengerBase):
     created_at: datetime
     updated_at: datetime
 
+    @field_validator("title", "gender", mode="before")
+    @classmethod
+    def normalize_unset_booking_details(cls, value):
+        return None if value == "" else value
+
 BookingStatus = Literal[
     "pending",
     "processing",
@@ -163,6 +180,11 @@ BookingStatus = Literal[
     "expired",
     "cancelled",
 ]
+
+
+class BookingPassengerRequirements(BaseModel):
+    title: PassengerTitle
+    gender: PassengerGender
 
 
 class BookingCreate(BaseModel):
@@ -180,6 +202,10 @@ class BookingCreate(BaseModel):
     passenger_ids: list[int] = Field(
         min_length=1,
         max_length=9,
+    )
+
+    passenger_requirements: dict[int, BookingPassengerRequirements] = Field(
+        default_factory=dict, max_length=9
     )
 
     expected_amount: Decimal = Field(
@@ -289,6 +315,9 @@ class PaymentCreate(BaseModel):
     booking_id: int = Field(gt=0)
 
     simulate_failure: bool = False
+
+    expected_amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    expected_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
 
 
 class PaymentRead(BaseModel):

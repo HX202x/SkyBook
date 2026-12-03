@@ -3,15 +3,40 @@
 import { useEffect, useState, type FormEvent } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import api from "@/lib/api";
-import type { Passenger, PassengerCreateRequest, PassengerGender, PassengerTitle } from "@/types";
+import type { Passenger, PassengerCreateRequest } from "@/types";
 
 const endpoint = "/api/v1/passengers";
+
+function validateBirthDate(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return "Enter your date of birth as YYYY-MM-DD.";
+  }
+
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    return "Enter a valid calendar date.";
+  }
+
+  const now = new Date();
+  const year = now.getFullYear();
+  const earliest = `${year - 120}-01-01`;
+  const today = [
+    year,
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  if (value > today) return "Date of birth cannot be in the future.";
+  if (value < earliest) return `Enter a date of birth in ${year - 120} or later.`;
+  return "";
+}
 
 function PassengerProfiles() {
   const [profiles, setProfiles] = useState<Passenger[]>();
   const [editing, setEditing] = useState<Passenger>();
   const [formKey, setFormKey] = useState(0);
   const [error, setError] = useState("");
+  const [birthDateError, setBirthDateError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -28,17 +53,24 @@ function PassengerProfiles() {
     setEditing(profile);
     setFormKey((key) => key + 1);
     setError("");
+    setBirthDateError("");
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
+    const birthDate = String(fields.get("born_on")).trim();
+    const dateError = validateBirthDate(birthDate);
+    setBirthDateError(dateError);
+    if (dateError) {
+      event.currentTarget.querySelector<HTMLInputElement>('[name="born_on"]')?.focus();
+      return;
+    }
+
     const data: PassengerCreateRequest = {
       given_name: String(fields.get("given_name")).trim(),
       family_name: String(fields.get("family_name")).trim(),
-      born_on: String(fields.get("born_on")),
-      title: fields.get("title") as PassengerTitle,
-      gender: fields.get("gender") as PassengerGender,
+      born_on: birthDate,
       email: String(fields.get("email")).trim() || null,
       phone_number: String(fields.get("phone_number")).trim() || null,
     };
@@ -102,16 +134,25 @@ function PassengerProfiles() {
           <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
             <label>Given name<input name="given_name" className={input} defaultValue={editing?.given_name} required maxLength={100} /></label>
             <label>Family name<input name="family_name" className={input} defaultValue={editing?.family_name} required maxLength={100} /></label>
-            <label>Date of birth<input name="born_on" className={input} type="date" defaultValue={editing?.born_on} required /></label>
-            <label>Title<select name="title" className={input} defaultValue={editing?.title ?? ""} required>
-              <option value="" disabled>Select title</option>
-              <option value="mr">Mr</option><option value="mrs">Mrs</option><option value="ms">Ms</option>
-              <option value="miss">Miss</option><option value="dr">Dr</option>
-            </select></label>
-            <label>Gender<select name="gender" className={input} defaultValue={editing?.gender ?? ""} required>
-              <option value="" disabled>Select gender</option>
-              <option value="f">Female</option><option value="m">Male</option>
-            </select></label>
+            <div>
+              <label htmlFor="passenger-birth-date">Date of birth</label>
+              <input
+                id="passenger-birth-date"
+                name="born_on"
+                className={input}
+                placeholder="YYYY-MM-DD"
+                defaultValue={editing?.born_on}
+                aria-required="true"
+                aria-invalid={Boolean(birthDateError)}
+                aria-describedby={birthDateError ? "birth-date-format birth-date-error" : "birth-date-format"}
+                onBlur={(event) => setBirthDateError(validateBirthDate(event.target.value.trim()))}
+                onChange={(event) => {
+                  if (birthDateError) setBirthDateError(validateBirthDate(event.target.value.trim()));
+                }}
+              />
+              <p id="birth-date-format" className="mt-1 text-sm text-slate-600">Format YYYY-MM-DD, for example 1992-06-15.</p>
+              {birthDateError && <p id="birth-date-error" role="alert" className="mt-1 text-sm text-red-700">{birthDateError}</p>}
+            </div>
             <label>Email<input name="email" type="email" className={input} defaultValue={editing?.email ?? ""} /></label>
             <label>Phone<input name="phone_number" type="tel" className={input} defaultValue={editing?.phone_number ?? ""} placeholder="+491234567890" /></label>
           </fieldset>

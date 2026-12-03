@@ -1,4 +1,6 @@
 import re
+from decimal import Decimal
+
 import httpx
 
 from app.core.config import settings
@@ -6,6 +8,20 @@ from app.core.config import settings
 
 class DuffelAPIError(Exception):
     """Raised when Duffel API returns an error."""
+
+
+def read_total_price(data: dict) -> tuple[Decimal, str]:
+    amount = Decimal(data["total_amount"])
+    currency = data["total_currency"]
+    if (
+        not amount.is_finite()
+        or not 0 < amount < Decimal("10000000000")
+        or amount != amount.quantize(Decimal("0.01"))
+        or not isinstance(currency, str)
+        or not re.fullmatch(r"[A-Z]{3}", currency)
+    ):
+        raise ValueError("Invalid Duffel total price.")
+    return amount, currency
 
 
 async def search_flights(

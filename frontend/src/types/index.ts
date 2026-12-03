@@ -270,8 +270,8 @@ export interface PassengerCreateRequest {
 
   born_on: ISODate;
 
-  title: PassengerTitle;
-  gender: PassengerGender;
+  title?: PassengerTitle | null;
+  gender?: PassengerGender | null;
 
   email?: string | null;
   phone_number?: string | null;
@@ -308,6 +308,8 @@ export interface BookingCreateRequest {
   offer_id: string;
 
   passenger_ids: number[];
+
+  passenger_requirements?: Record<number, { title: PassengerTitle; gender: PassengerGender }>;
 
   expected_amount: DecimalAmount;
 
