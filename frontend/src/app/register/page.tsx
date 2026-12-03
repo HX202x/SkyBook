@@ -63,6 +63,7 @@ interface PasswordRequirement {
 // ==========================================
 
 const MIN_PASSWORD_LENGTH = 12;
+const SIGN_IN_DELAY_SECONDS = 7;
 
 function getPasswordRequirements(
   password: string
@@ -263,7 +264,7 @@ export default function RegisterPage() {
       () => {
         router.replace("/login");
       },
-      2500
+      SIGN_IN_DELAY_SECONDS * 1000
     );
 
     return () => {
@@ -568,7 +569,7 @@ export default function RegisterPage() {
             </p>
 
             <p className="mt-5 text-xs text-muted">
-              Redirecting to the sign-in page...
+              Taking you to the sign-in page in {SIGN_IN_DELAY_SECONDS} seconds.
             </p>
 
           </div>
