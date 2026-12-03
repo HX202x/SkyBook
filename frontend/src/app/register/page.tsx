@@ -62,13 +62,15 @@ interface PasswordRequirement {
 // 2. Password Requirements
 // ==========================================
 
+const MIN_PASSWORD_LENGTH = 12;
+
 function getPasswordRequirements(
   password: string
 ): PasswordRequirement[] {
   return [
     {
-      label: "At least 8 characters",
-      passed: password.length >= 8,
+      label: `At least ${MIN_PASSWORD_LENGTH} characters`,
+      passed: Array.from(password).length >= MIN_PASSWORD_LENGTH,
     },
     {
       label: "At least one uppercase letter",
@@ -113,7 +115,7 @@ function getPasswordStrength(
     };
   }
 
-  if (score <= 2 || password.length < 8) {
+  if (score <= 2 || !requirements[0].passed) {
     return {
       score: Math.min(score, 2),
       label: "Weak password",
@@ -354,10 +356,10 @@ export default function RegisterPage() {
         "Password is required.";
 
     } else if (
-      formData.password.length < 8
+      Array.from(formData.password).length < MIN_PASSWORD_LENGTH
     ) {
       errors.password =
-        "Password must contain at least 8 characters.";
+        `Password must contain at least ${MIN_PASSWORD_LENGTH} characters.`;
 
     } else if (
       new TextEncoder().encode(
@@ -845,7 +847,7 @@ export default function RegisterPage() {
                   }
                   disabled={isSubmitting}
                   required
-                  minLength={8}
+                  minLength={MIN_PASSWORD_LENGTH}
                   maxLength={72}
                   aria-invalid={
                     Boolean(formErrors.password)
