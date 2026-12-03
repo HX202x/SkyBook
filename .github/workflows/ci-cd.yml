@@ -74,8 +74,15 @@ jobs:
           trap 'docker rm -f skybook-api skybook-web >/dev/null 2>&1 || true' EXIT
           docker run -d --name skybook-api -p 127.0.0.1:8000:8000 "$backend"
           docker run -d --name skybook-web -p 127.0.0.1:3000:3000 "$frontend"
-          curl --fail --silent --show-error --retry 15 --retry-connrefused http://127.0.0.1:8000/health
-          curl --fail --silent --show-error --retry 15 --retry-connrefused http://127.0.0.1:3000/ --output /dev/null
+          check_http() {
+            if ! curl --fail --silent --show-error --retry 15 --retry-all-errors \
+                --retry-delay 2 --max-time 5 --output /dev/null "$1"; then
+              docker logs "$2"
+              return 1
+            fi
+          }
+          check_http http://127.0.0.1:8000/health skybook-api
+          check_http http://127.0.0.1:3000/ skybook-web
       - name: Push images to GitHub Container Registry
         shell: bash
         env:
