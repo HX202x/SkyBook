@@ -19,7 +19,7 @@ function ReservationForm({ offer, onRefresh }: { offer: FlightOffer; onRefresh: 
 
   useEffect(() => {
     const controller = new AbortController();
-    api.get<Passenger[]>("/api/v1/passengers", { signal: controller.signal })
+    api.get<Passenger[]>("/api/v1/passengers", { authenticated: true, signal: controller.signal })
       .then(setPassengers)
       .catch((error: Error) => {
         if (!controller.signal.aborted) setError(error.message);
@@ -44,7 +44,7 @@ function ReservationForm({ offer, onRefresh }: { offer: FlightOffer; onRefresh: 
         passenger_ids: selected,
         expected_amount: offer.total_amount,
         expected_currency: offer.total_currency,
-      }, { timeoutMs: 90000 });
+      }, { authenticated: true, timeoutMs: 90000 });
       router.push(`/bookings/${booking.id}`);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not create the reservation.");
@@ -58,7 +58,7 @@ function ReservationForm({ offer, onRefresh }: { offer: FlightOffer; onRefresh: 
       <h2 className="text-xl font-semibold">Select travellers</h2>
       <Link href="/passengers">Manage passenger profiles</Link>
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      {!passengers && !error && <p role="status">Loading passengers…</p>}
+      {!passengers && !error && <p role="status">Loading passengers��</p>}
       {passengers && (
         <fieldset disabled={submitting || refreshRequired} className="space-y-2">
           <legend className="mb-2">Select {offer.passengers.length} traveller(s) with email and phone.</legend>
@@ -88,7 +88,7 @@ function ReservationForm({ offer, onRefresh }: { offer: FlightOffer; onRefresh: 
         </div>
       ) : (
         <button className="btn-primary" disabled={submitting || selected.length !== offer.passengers.length}>
-          {submitting ? "Reserving…" : "Reserve in demo"}
+          {submitting ? "Reserving��" : "Reserve in demo"}
         </button>
       )}
     </form>
@@ -121,7 +121,7 @@ function OfferDetails({ offerId }: { offerId: string }) {
     <section className="container-custom max-w-4xl space-y-5 py-8">
       <Link href="/flights">Search flights</Link>
       <h1 className="text-3xl font-bold">Flight details</h1>
-      {!result && <p role="status">Loading flight…</p>}
+      {!result && <p role="status">Loading flight��</p>}
       {result && "error" in result && (
         <div className="space-y-3">
           <p role="alert" className="text-red-700">{result.error}</p>
@@ -149,5 +149,5 @@ function OfferRoute() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<p role="status">Loading flight…</p>}><OfferRoute /></Suspense>;
+  return <Suspense fallback={<p role="status">Loading flight��</p>}><OfferRoute /></Suspense>;
 }

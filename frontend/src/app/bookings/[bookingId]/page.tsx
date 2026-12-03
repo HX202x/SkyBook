@@ -18,7 +18,7 @@ function BookingDetails({ id }: { id: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const options = { signal: controller.signal };
+    const options = { authenticated: true, signal: controller.signal };
     Promise.all([
       api.get<Booking>(endpoint, options),
       api.get<PaymentListResponse>(`/api/v1/payments?booking_id=${encodeURIComponent(id)}`, options),
@@ -36,7 +36,9 @@ function BookingDetails({ id }: { id: string }) {
     setBusy("payment");
     setError("");
     try {
-      const payment = await api.post<Payment>("/api/v1/payments", { booking_id: booking.id });
+      const payment = await api.post<Payment>(
+        "/api/v1/payments", { booking_id: booking.id }, { authenticated: true }
+      );
       setPayments((current) => [payment, ...(current ?? [])]);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not complete the mock payment.");
@@ -50,7 +52,7 @@ function BookingDetails({ id }: { id: string }) {
     setBusy("tickets");
     setError("");
     try {
-      setBooking(await api.post<Booking>(`${endpoint}/mock-tickets`, {}));
+      setBooking(await api.post<Booking>(`${endpoint}/mock-tickets`, {}, { authenticated: true }));
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not issue mock tickets.");
     } finally {
