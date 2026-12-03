@@ -1185,7 +1185,8 @@ export default function HomePage() {
 
             <a
               href="#flight-search"
-              className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3 font-semibold text-primary transition-colors hover:bg-blue-50"
+              className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3 font-semibold transition-colors hover:bg-blue-50"
+              style={{ color: "var(--primary)" }}
             >
 
               Find your flight
