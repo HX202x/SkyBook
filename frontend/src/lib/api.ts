@@ -269,11 +269,9 @@ function buildUrl(endpoint: string): string {
     );
   }
 
-  const url = new URL(
-    `${API_BASE_URL}${endpoint}`
-  );
-
-  const base = new URL(API_BASE_URL);
+  const baseUrl = API_BASE_URL || window.location.origin;
+  const url = new URL(`${baseUrl}${endpoint}`);
+  const base = new URL(baseUrl);
 
   if (url.origin !== base.origin) {
     throw new ApiError(
