@@ -1,0 +1,110 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import api from "@/lib/api";
+import { formatFlightDate, formatFlightTime, formatPrice } from "@/lib/flight-utils";
+import type { Booking, Payment, PaymentListResponse } from "@/types";
+
+function BookingDetails({ id }: { id: string }) {
+  const [booking, setBooking] = useState<Booking>();
+  const [payments, setPayments] = useState<Payment[]>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const endpoint = `/api/v1/bookings/${encodeURIComponent(id)}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    Promise.all([
+      api.get<Booking>(endpoint, options),
+      api.get<PaymentListResponse>(`/api/v1/payments?booking_id=${encodeURIComponent(id)}`, options),
+    ]).then(([booking, payments]) => {
+      setBooking(booking);
+      setPayments(payments.items);
+    }).catch((error: Error) => {
+      if (!controller.signal.aborted) setError(error.message);
+    });
+    return () => controller.abort();
+  }, [id, endpoint]);
+
+  async function pay() {
+    if (!booking || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const payment = await api.post<Payment>("/api/v1/payments", { booking_id: booking.id });
+      setPayments((current) => [payment, ...(current ?? [])]);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not complete the mock payment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="container-custom max-w-4xl space-y-5 py-8">
+      <Link href="/bookings">Back to My Bookings</Link>
+      <h1 className="text-3xl font-bold">Booking details</h1>
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {!booking && !error && <p role="status">Loading booking…</p>}
+      {booking && (
+        <>
+          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-xl font-semibold">{booking.booking_reference}</h2>
+            <p className="capitalize">{booking.status} · {formatPrice(booking.total_amount, booking.currency)}</p>
+            {booking.airline_reference && <p>Airline reference {booking.airline_reference}</p>}
+            {booking.status === "unknown" && <p>The provider result is awaiting verification.</p>}
+            {booking.status === "failed" && <p>The reservation could not be completed.</p>}
+            <ul aria-label="Travellers">
+              {booking.passenger_details.map((person, index) => (
+                <li key={person.id ?? index}>{person.given_name} {person.family_name}</li>
+              ))}
+            </ul>
+          </section>
+          {!!booking.flight_details.slices?.length && (
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+              <h2 className="text-xl font-semibold">Itinerary</h2>
+              <ul className="space-y-3">
+                {booking.flight_details.slices.flatMap((slice) => slice.segments).map((segment) => (
+                  <li key={segment.id}>
+                    <p className="font-medium">{segment.origin.iata_code} → {segment.destination.iata_code}</p>
+                    <p className="text-sm text-slate-600">
+                      {formatFlightDate(segment.departing_at)} {formatFlightTime(segment.departing_at)} → {formatFlightDate(segment.arriving_at)} {formatFlightTime(segment.arriving_at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-xl font-semibold">Mock payment</h2>
+            <p>Demo payments do not charge a card or issue a ticket.</p>
+            {booking.status === "held" && payments && !payments.some(({ status }) => status === "succeeded") && (
+              <button className="btn-primary" type="button" disabled={busy} onClick={() => void pay()}>
+                {busy ? "Processing…" : "Run mock payment"}
+              </button>
+            )}
+            {payments?.map((payment) => (
+              <p key={payment.id} role="status">
+                {payment.payment_reference} · {payment.status} · {formatPrice(payment.amount, payment.currency)}
+                {payment.failure_reason && ` · ${payment.failure_reason}`}
+              </p>
+            ))}
+          </section>
+        </>
+      )}
+    </section>
+  );
+}
+
+function BookingRoute() {
+  const { bookingId } = useParams<{ bookingId: string }>();
+  return <ProtectedRoute><BookingDetails key={bookingId} id={bookingId} /></ProtectedRoute>;
+}
+
+export default function Page() {
+  return <Suspense fallback={<p role="status">Loading booking…</p>}><BookingRoute /></Suspense>;
+}
