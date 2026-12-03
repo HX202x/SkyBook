@@ -172,10 +172,14 @@ async def create_booking(
         title = requirements.title if requirements else passenger.title
         gender = requirements.gender if requirements else passenger.gender
         if not title or not gender:
-            raise HTTPException(
-                status_code=422,
-                detail="Select a title and gender for each traveller before reserving.",
-            )
+            if offer.get("live_mode") is not False:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Title and gender are required for non-test offers.",
+                )
+            # Duffel requires these fields even for fictional travellers.
+            title = title or ("ms" if gender == "f" else "mr")
+            gender = gender or ("f" if title in {"ms", "mrs", "miss"} else "m")
 
         provider_passengers.append({
             "id": offer_passenger["id"],

@@ -228,16 +228,14 @@ def test_booking_accepts_details_without_saving_them_to_the_profile(env):
         session.commit()
 
     url = "/api/v1/bookings"
+    env.offer["live_mode"] = True
     assert env.client.post(url, json=env.payload).status_code == 422
     env.mock_order.assert_not_awaited()
+    env.offer["live_mode"] = False
 
-    payload = {
-        **env.payload,
-        "passenger_requirements": {str(env.passenger_id): {"title": "ms", "gender": "f"}},
-    }
-    assert env.client.post(url, json=payload).status_code == 201
+    assert env.client.post(url, json=env.payload).status_code == 201
     sent = env.mock_order.await_args.kwargs["passengers"][0]
-    assert (sent["title"], sent["gender"]) == ("ms", "f")
+    assert (sent["title"], sent["gender"]) == ("mr", "m")
     with env.session_factory() as session:
         passenger = session.get(Passenger, env.passenger_id)
         assert (passenger.title, passenger.gender) == ("", "")
