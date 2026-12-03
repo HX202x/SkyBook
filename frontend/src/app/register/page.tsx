@@ -183,6 +183,12 @@ export default function RegisterPage() {
 
   const [serverError, setServerError] =
     useState("");
+  const [canTrySignIn, setCanTrySignIn] = useState(false);
+  const serverErrorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (serverError) serverErrorRef.current?.focus();
+  }, [serverError]);
 
   const [showPassword, setShowPassword] =
     useState(false);
@@ -296,6 +302,7 @@ export default function RegisterPage() {
     }));
 
     setServerError("");
+    setCanTrySignIn(false);
   }
 
 
@@ -431,6 +438,7 @@ export default function RegisterPage() {
     }
 
     setServerError("");
+    setCanTrySignIn(false);
 
     const errors = validateForm();
 
@@ -478,19 +486,12 @@ export default function RegisterPage() {
       setIsSuccess(true);
 
     } catch (error) {
-      if (
-        error instanceof ApiError &&
-        error.status === 409
-      ) {
-        setServerError(
-          getErrorMessage(error)
-        );
-
-      } else {
-        setServerError(
-          getErrorMessage(error)
-        );
-      }
+      const status = error instanceof ApiError ? error.status : null;
+      const unconfirmed = status === 408 || status === 0;
+      setCanTrySignIn(status === 409 || unconfirmed);
+      setServerError(unconfirmed
+        ? "We couldn't confirm whether your account was created. Try signing in with these details, or submit the form again."
+        : getErrorMessage(error));
 
     } finally {
       submittingRef.current = false;
@@ -652,7 +653,9 @@ export default function RegisterPage() {
 
           {serverError && (
             <div
+              ref={serverErrorRef}
               role="alert"
+              tabIndex={-1}
               className="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
             >
               <AlertCircle
@@ -660,9 +663,12 @@ export default function RegisterPage() {
                 aria-hidden="true"
               />
 
-              <p className="min-w-0 wrap-break-word">
-                {serverError}
-              </p>
+              <div className="min-w-0 space-y-2 wrap-break-word">
+                <p>{serverError}</p>
+                {canTrySignIn && (
+                  <Link href="/login" className="font-semibold underline">Go to sign in</Link>
+                )}
+              </div>
             </div>
           )}
 
@@ -1159,6 +1165,11 @@ export default function RegisterPage() {
                 </>
               )}
             </button>
+              {isSubmitting && (
+                <p role="status" className="mt-2 text-sm text-muted">
+                  Waiting for the server to confirm your account.
+                </p>
+              )}
 
           </form>
 
