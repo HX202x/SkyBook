@@ -1,5 +1,7 @@
 # SkyBook
 
+[![CI/CD](https://github.com/HX202x/SkyBook/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/HX202x/SkyBook/actions/workflows/ci-cd.yml)
+
 SkyBook is a full-stack flight booking demo. It uses Duffel test offers to demonstrate search, passenger profiles, flight holds and simulated payments. The demo never charges a card or issues a ticket.
 
 ## What to try
@@ -50,5 +52,16 @@ The API rechecks price, expiry and passenger ownership before creating a hold. I
 
 ## Checks
 
-- Backend directory with the virtual environment active — `python -m pytest -q`
-- Frontend directory — `npm run lint` and `npm run build`
+- Backend directory with the virtual environment active �� `python -m pytest -q`
+- Frontend directory �� `npm run lint` and `npm run build`
+
+## CI/CD
+
+Pull requests to `main` run the backend test suite, frontend lint and the production frontend build. After those checks pass on `main`, GitHub Actions builds both container images, checks that the API and frontend start, and publishes them to GitHub Container Registry.
+
+| Image | Tag |
+| --- | --- |
+| `ghcr.io/hx202x/skybook-backend` | Full Git commit SHA |
+| `ghcr.io/hx202x/skybook-frontend` | Full Git commit SHA |
+
+Use the same commit tag for both images. The frontend image uses `http://localhost:8000` by default. To build for a hosted API, set the repository Actions variable `NEXT_PUBLIC_API_URL` before running the workflow. Container publishing uses the built-in GitHub Actions token.
