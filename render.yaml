@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: skybook-sandbox-hx202x
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.demo
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DUFFEL_ACCESS_TOKEN
+        sync: false

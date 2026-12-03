@@ -66,3 +66,9 @@ Pull requests to `main` run the backend test suite, frontend lint and the produc
 | `ghcr.io/hx202x/skybook-frontend` | Full Git commit SHA |
 
 Use the same commit tag for both images. The frontend image uses `http://localhost:8000` by default. To build for a hosted API, set the repository Actions variable `NEXT_PUBLIC_API_URL` before running the workflow. Container publishing uses the built-in GitHub Actions token.
+
+## Hosted sandbox
+
+The Render Blueprint runs Next.js and FastAPI in one web service. Browser requests use the same public origin, and the container accepts a Duffel test token only.
+
+Create a Render Blueprint from this repository and set `DUFFEL_ACCESS_TOKEN` in Render's environment settings. Render generates the signing key. The free instance uses temporary SQLite storage, so demo accounts and bookings can be lost when the service restarts.
