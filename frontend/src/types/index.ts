@@ -1,6 +1,6 @@
 
 // ==========================================
-// SkyBook — Global TypeScript Types
+// SkyBook �� Global TypeScript Types
 // ==========================================
 
 
@@ -367,6 +367,11 @@ export interface Booking
     BookingFlightDetails;
 
   error_message?: string | null;
+
+  mock_ticket_issuance?: {
+    issued_at: ISODateTime;
+    tickets: Array<{ ticket_number: string; passenger_name: string }>;
+  } | null;
 
   updated_at: ISODateTime;
 }

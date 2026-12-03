@@ -213,6 +213,18 @@ class BookingCreate(BaseModel):
         return value
 
 
+class MockTicketRead(BaseModel):
+    ticket_number: str
+    passenger_name: str
+
+
+class MockTicketIssuanceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    issued_at: datetime
+    tickets: list[MockTicketRead]
+
+
 class BookingRead(BaseModel):
     model_config = ConfigDict(
         from_attributes=True,
@@ -233,6 +245,7 @@ class BookingRead(BaseModel):
 
     passenger_details: list[dict]
     flight_details: dict
+    mock_ticket_issuance: MockTicketIssuanceRead | None = None
 
     created_at: datetime
     updated_at: datetime

@@ -12,10 +12,12 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.auth import get_current_user
 from app.api.bookings import router
+from app.core.config import settings
 from app.db import Base, get_db
 from app.models.user import User
 from app.models.passenger import Passenger
 from app.models.booking import Booking
+from app.models.payment import Payment
 from app.services.duffel import (
     DuffelAPIError,
     DuffelOrderRejected,
@@ -180,6 +182,41 @@ def env(monkeypatch):
 # ==========================================
 # 01. Successful booking
 # ==========================================
+
+def test_mock_ticket_issuance_requires_paid_owned_booking_and_is_repeatable(env, monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "test")
+    monkeypatch.setattr(settings, "duffel_access_token", "duffel_test_placeholder")
+    booking = env.client.post("/api/v1/bookings", json=env.payload).json()
+    url = f"/api/v1/bookings/{booking['id']}"
+
+    assert env.client.post(f"{url}/mock-tickets").status_code == 409
+    with env.session_factory() as session:
+        session.add(Payment(
+            booking_id=booking["id"],
+            user_id=1,
+            amount=booking["total_amount"],
+            currency=booking["currency"],
+            status="succeeded",
+        ))
+        session.commit()
+
+    env.current["user_id"] = 2
+    assert env.client.post(f"{url}/mock-tickets").status_code == 404
+    env.current["user_id"] = 1
+
+    response = env.client.post(f"{url}/mock-tickets")
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "confirmed"
+    issuance = result["mock_ticket_issuance"]
+    assert issuance["issued_at"]
+    assert issuance["tickets"] == [{
+        "ticket_number": f"DEMO-{booking['booking_reference']}-01",
+        "passenger_name": "John Smith",
+    }]
+    assert env.client.post(f"{url}/mock-tickets").json()["mock_ticket_issuance"] == issuance
+    assert env.client.get(url).json()["mock_ticket_issuance"] == issuance
+
 
 def test_create_booking_success(env):
     response = env.client.post(

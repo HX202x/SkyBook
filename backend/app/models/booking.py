@@ -14,9 +14,10 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.models.ticket import MockTicketIssuance
 
 
 class Booking(Base):
@@ -97,6 +98,8 @@ class Booking(Base):
         Text,
         nullable=True,
     )
+
+    mock_ticket_issuance: Mapped[MockTicketIssuance | None] = relationship()
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

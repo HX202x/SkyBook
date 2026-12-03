@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -11,6 +12,9 @@ from app.db import get_db
 from app.models.user import User
 from app.models.passenger import Passenger
 from app.models.booking import Booking
+from app.models.payment import Payment
+from app.models.ticket import MockTicketIssuance
+from app.services.payment import ensure_mock_payment_allowed
 
 from app.schemas import (
     BookingCreate,
@@ -248,6 +252,63 @@ async def create_booking(
     db.commit()
     db.refresh(booking)
 
+    return booking
+
+
+@router.post("/{booking_id}/mock-tickets", response_model=BookingRead)
+def issue_mock_tickets(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    booking = get_booking(booking_id, db, current_user)
+    if booking.mock_ticket_issuance is not None:
+        return booking
+
+    ensure_mock_payment_allowed()
+    if booking.status != "held" or not booking.passenger_details:
+        raise HTTPException(status_code=409, detail="A held booking with passengers is required.")
+
+    payment = (
+        db.query(Payment)
+        .filter_by(
+            booking_id=booking.id,
+            user_id=current_user.id,
+            status="succeeded",
+            payment_method="mock",
+            amount=booking.total_amount,
+            currency=booking.currency,
+        )
+        .first()
+    )
+    if payment is None:
+        raise HTTPException(status_code=409, detail="Complete mock payment before issuing tickets.")
+
+    # Claim the status change before writing the ticket snapshot, in the same transaction.
+    result = db.execute(
+        update(Booking)
+        .where(Booking.id == booking.id, Booking.status == "held")
+        .values(status="confirmed")
+    )
+    if result.rowcount == 0:
+        db.rollback()
+        booking = get_booking(booking_id, db, current_user)
+        if booking.mock_ticket_issuance is not None:
+            return booking
+        raise HTTPException(status_code=409, detail="This booking can no longer be ticketed.")
+
+    booking.mock_ticket_issuance = MockTicketIssuance(
+        payment_id=payment.id,
+        tickets=[
+            {
+                "ticket_number": f"DEMO-{booking.booking_reference}-{index:02d}",
+                "passenger_name": f"{passenger['given_name']} {passenger['family_name']}",
+            }
+            for index, passenger in enumerate(booking.passenger_details, start=1)
+        ],
+    )
+    db.commit()
+    db.refresh(booking)
     return booking
 
 
