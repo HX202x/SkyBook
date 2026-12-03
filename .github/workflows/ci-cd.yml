@@ -68,8 +68,8 @@ jobs:
           namespace="ghcr.io/${REPOSITORY,,}"
           backend="$namespace-backend:$GITHUB_SHA"
           frontend="$namespace-frontend:$GITHUB_SHA"
-          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$REPOSITORY" -t "$backend" backend
-          docker build --build-arg "NEXT_PUBLIC_API_URL=$API_URL" \
+          docker build --provenance=false --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$REPOSITORY" -t "$backend" backend
+          docker build --provenance=false --build-arg "NEXT_PUBLIC_API_URL=$API_URL" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$REPOSITORY" -t "$frontend" frontend
           trap 'docker rm -f skybook-api skybook-web >/dev/null 2>&1 || true' EXIT
           docker run -d --name skybook-api -p 127.0.0.1:8000:8000 "$backend"
