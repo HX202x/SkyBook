@@ -97,6 +97,8 @@ def env(monkeypatch):
 
     order = {
         "id": "ord_test123",
+        "total_amount": "51.79",
+        "total_currency": "EUR",
         "live_mode": False,
         "cancelled_at": None,
         "payment_status": {
@@ -154,12 +156,13 @@ def env(monkeypatch):
 # Helper Functions
 # ==========================================
 
-def submit_payment(env, simulate_failure=False):
+def submit_payment(env, simulate_failure=False, **extra):
     return env.client.post(
         "/api/v1/payments",
         json={
             **env.payload,
             "simulate_failure": simulate_failure,
+            **extra,
         },
     )
 
@@ -324,16 +327,19 @@ def test_booking_status_remains_held(env):
 # 08. Amount From Database
 # ==========================================
 
-def test_payment_amount_from_database(env):
-    update_booking(
-        env,
-        total_amount=Decimal("99.50"),
-    )
+def test_payment_requires_review_if_duffel_order_total_changes(env):
+    env.order.update(total_amount="99.50", total_currency="GBP")
+    stale_price = {"expected_amount": "51.79", "expected_currency": "EUR"}
+    for _ in range(2):
+        response = submit_payment(env, **stale_price)
+        assert response.status_code == 409
+        assert response.json()["detail"]["total_amount"] == "99.50"
+        assert response.json()["detail"]["currency"] == "GBP"
 
-    response = submit_payment(env)
-
+    response = submit_payment(env, expected_amount="99.50", expected_currency="GBP")
     assert response.status_code == 201
     assert response.json()["amount"] == "99.50"
+    assert response.json()["currency"] == "GBP"
 
 
 # ==========================================

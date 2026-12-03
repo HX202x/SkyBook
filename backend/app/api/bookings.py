@@ -1,6 +1,5 @@
 
 from datetime import datetime, timezone
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import update
@@ -25,6 +24,7 @@ from app.schemas import (
 from app.services.duffel import (
     get_offer,
     create_order,
+    read_total_price,
     DuffelAPIError,
     DuffelOrderRejected,
     DuffelOrderUnknown,
@@ -94,8 +94,7 @@ async def create_booking(
         result = await get_offer(request.offer_id)
         offer = result["data"]
 
-        amount = Decimal(offer["total_amount"])
-        currency = offer["total_currency"]
+        amount, currency = read_total_price(offer)
 
         expires_at = datetime.fromisoformat(
             offer["expires_at"].replace("Z", "+00:00")
@@ -169,13 +168,22 @@ async def create_booking(
                 detail="Passenger email and phone are required.",
             )
 
+        requirements = request.passenger_requirements.get(passenger.id)
+        title = requirements.title if requirements else passenger.title
+        gender = requirements.gender if requirements else passenger.gender
+        if not title or not gender:
+            raise HTTPException(
+                status_code=422,
+                detail="Select a title and gender for each traveller before reserving.",
+            )
+
         provider_passengers.append({
             "id": offer_passenger["id"],
             "given_name": passenger.given_name,
             "family_name": passenger.family_name,
             "born_on": passenger.born_on.isoformat(),
-            "title": passenger.title,
-            "gender": passenger.gender,
+            "title": title,
+            "gender": gender,
             "email": passenger.email,
             "phone_number": passenger.phone_number,
         })
@@ -228,6 +236,11 @@ async def create_booking(
         booking.airline_reference = order.get(
             "booking_reference"
         )
+
+        try:
+            booking.total_amount, booking.currency = read_total_price(order)
+        except (KeyError, TypeError, ValueError, ArithmeticError):
+            raise DuffelOrderUnknown("Unable to verify the held order total.") from None
 
         booking.status = "held"
 

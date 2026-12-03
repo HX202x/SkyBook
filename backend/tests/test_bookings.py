@@ -114,6 +114,8 @@ def env(monkeypatch):
         "data": {
             "id": "ord_test123",
             "booking_reference": "ABC123",
+            "total_amount": "51.79",
+            "total_currency": "EUR",
             "live_mode": False,
             "payment_status": {
                 "awaiting_payment": True,
@@ -216,6 +218,39 @@ def test_mock_ticket_issuance_requires_paid_owned_booking_and_is_repeatable(env,
     }]
     assert env.client.post(f"{url}/mock-tickets").json()["mock_ticket_issuance"] == issuance
     assert env.client.get(url).json()["mock_ticket_issuance"] == issuance
+
+
+def test_booking_accepts_details_without_saving_them_to_the_profile(env):
+    with env.session_factory() as session:
+        passenger = session.get(Passenger, env.passenger_id)
+        passenger.title = ""
+        passenger.gender = ""
+        session.commit()
+
+    url = "/api/v1/bookings"
+    assert env.client.post(url, json=env.payload).status_code == 422
+    env.mock_order.assert_not_awaited()
+
+    payload = {
+        **env.payload,
+        "passenger_requirements": {str(env.passenger_id): {"title": "ms", "gender": "f"}},
+    }
+    assert env.client.post(url, json=payload).status_code == 201
+    sent = env.mock_order.await_args.kwargs["passengers"][0]
+    assert (sent["title"], sent["gender"]) == ("ms", "f")
+    with env.session_factory() as session:
+        passenger = session.get(Passenger, env.passenger_id)
+        assert (passenger.title, passenger.gender) == ("", "")
+
+
+def test_booking_uses_the_duffel_order_price_when_it_differs_from_offer(env):
+    env.mock_order.return_value["data"].update(total_amount="54.25", total_currency="GBP")
+    response = env.client.post("/api/v1/bookings", json=env.payload)
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "held"
+    assert response.json()["total_amount"] == "54.25"
+    assert response.json()["currency"] == "GBP"
 
 
 def test_create_booking_success(env):

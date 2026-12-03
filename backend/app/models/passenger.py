@@ -46,11 +46,13 @@ class Passenger(Base):
 
     title: Mapped[str] = mapped_column(
         String(10),
+        default="",
         nullable=False,
     )
 
     gender: Mapped[str] = mapped_column(
         String(10),
+        default="",
         nullable=False,
     )
 

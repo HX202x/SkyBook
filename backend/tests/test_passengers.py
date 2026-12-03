@@ -113,6 +113,15 @@ def test_create_passenger(
     assert data["id"] > 0
 
 
+def test_create_profile_without_title_or_gender(passenger_client, payload):
+    client, _ = passenger_client
+    data = create_record(client, {
+        key: value for key, value in payload.items() if key not in {"title", "gender"}
+    })
+    assert data["title"] is None
+    assert data["gender"] is None
+
+
 def test_list_passengers(
     passenger_client, payload
 ):
@@ -218,6 +227,15 @@ def test_invalid_passenger_data(
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("value", ["15/06/1992", "1992-02-30", "0001-01-01", 123456])
+def test_invalid_birth_date_in_create_and_update(passenger_client, payload, value):
+    client, _ = passenger_client
+    valid = create_record(client, payload)
+
+    assert client.post(URL, json={**payload, "born_on": value}).status_code == 422
+    assert client.patch(f"{URL}/{valid['id']}", json={"born_on": value}).status_code == 422
 
 
 def test_future_birth_date(

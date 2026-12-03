@@ -7,7 +7,7 @@ import FlightCard from "@/components/flights/FlightCard";
 import { useAuth } from "@/contexts/AuthContext";
 import api, { ApiError } from "@/lib/api";
 import { getFlightOffer, isFlightOfferExpired } from "@/lib/flights";
-import type { Booking, FlightOffer, Passenger } from "@/types";
+import type { Booking, BookingCreateRequest, FlightOffer, Passenger, PassengerGender, PassengerTitle } from "@/types";
 
 function ReservationForm({ offer, onRefresh }: { offer: FlightOffer; onRefresh: () => void }) {
   const router = useRouter();
@@ -36,12 +36,26 @@ function ReservationForm({ offer, onRefresh }: { offer: FlightOffer; onRefresh: 
       return;
     }
 
+    const form = new FormData(event.currentTarget);
+    const passengerRequirements: NonNullable<BookingCreateRequest["passenger_requirements"]> = {};
+    for (const person of passengers ?? []) {
+      if (!selected.includes(person.id) || (person.title && person.gender)) continue;
+      const title = person.title ?? form.get(`title-${person.id}`) as PassengerTitle | null;
+      const gender = person.gender ?? form.get(`gender-${person.id}`) as PassengerGender | null;
+      if (!title || !gender) {
+        setError("Select the required booking details for each traveller.");
+        return;
+      }
+      passengerRequirements[person.id] = { title, gender };
+    }
+
     setSubmitting(true);
     setError("");
     try {
       const booking = await api.post<Booking>("/api/v1/bookings", {
         offer_id: offer.id,
         passenger_ids: selected,
+        passenger_requirements: passengerRequirements,
         expected_amount: offer.total_amount,
         expected_currency: offer.total_currency,
       }, { authenticated: true, timeoutMs: 90000 });
@@ -66,7 +80,8 @@ function ReservationForm({ offer, onRefresh }: { offer: FlightOffer; onRefresh: 
           {passengers.map((person) => {
             const checked = selected.includes(person.id);
             return (
-              <label key={person.id} className="flex items-center gap-3">
+              <div key={person.id} className="space-y-2">
+              <label className="flex items-center gap-3">
                 <input type="checkbox" checked={checked}
                   disabled={!person.email || !person.phone_number || (!checked && selected.length >= offer.passengers.length)}
                   onChange={(event) => {
@@ -77,6 +92,35 @@ function ReservationForm({ offer, onRefresh }: { offer: FlightOffer; onRefresh: 
                 {person.given_name} {person.family_name}
                 {(!person.email || !person.phone_number) && " (contact details required)"}
               </label>
+              {checked && (!person.title || !person.gender) && (
+                <div className="flex flex-wrap gap-3 pl-6">
+                  {!person.title && (
+                    <label className="text-sm">
+                      Title for {person.given_name}
+                      <select name={`title-${person.id}`} defaultValue="" required className="ml-2 rounded border border-slate-300 p-1">
+                        <option value="" disabled>Select title</option>
+                        <option value="mr">Mr</option>
+                        <option value="mrs">Mrs</option>
+                        <option value="ms">Ms</option>
+                        <option value="miss">Miss</option>
+                        <option value="dr">Dr</option>
+                      </select>
+                    </label>
+                  )}
+                  {!person.gender && (
+                    <label className="text-sm">
+                      Gender for {person.given_name}
+                      <select name={`gender-${person.id}`} defaultValue="" required className="ml-2 rounded border border-slate-300 p-1">
+                        <option value="" disabled>Select gender</option>
+                        <option value="f">Female</option>
+                        <option value="m">Male</option>
+                      </select>
+                    </label>
+                  )}
+                  <p className="w-full text-sm text-slate-600">These details are used for this reservation only.</p>
+                </div>
+              )}
+              </div>
             );
           })}
         </fieldset>
