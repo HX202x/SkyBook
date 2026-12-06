@@ -8,7 +8,7 @@ SkyBook is a full-stack flight booking demo. It uses Duffel test offers to demon
 
 ## What to try
 
-**Entry Point (https://skybook-sandbox-hx202x.onrender.com/)** 
+**[Entry Point](https://skybook-sandbox-hx202x.onrender.com/)** 
 1. Register and sign in.
 2. Open **Passengers** and add a traveller with a fictional name, email and international phone number.
 3. Use **Flights** to search for a future itinerary and open a **Demo-bookable** offer.
