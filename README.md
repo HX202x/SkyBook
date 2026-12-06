@@ -2,12 +2,13 @@
 
 [![CI/CD](https://github.com/HX202x/SkyBook/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/HX202x/SkyBook/actions/workflows/ci-cd.yml)
 
-**[Open the live SkyBook sandbox](https://skybook-sandbox-hx202x.onrender.com/)** · Use fictional passenger details. The first visit may take about a minute while the free instance wakes up.
+**[Open the live SkyBook sandbox](https://skybook-sandbox-hx202x.onrender.com/)** 
 
 SkyBook is a full-stack flight booking demo. It uses Duffel test offers to demonstrate search, passenger profiles, flight holds, simulated payments and demo e-ticket issuance. Demo tickets are generated locally and cannot be used for travel.
 
 ## What to try
 
+**Entry Point (https://skybook-sandbox-hx202x.onrender.com/)** 
 1. Register and sign in.
 2. Open **Passengers** and add a traveller with a fictional name, email and international phone number.
 3. Use **Flights** to search for a future itinerary and open a **Demo-bookable** offer.
